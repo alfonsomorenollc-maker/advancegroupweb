@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 
 // La web pública LEE el CMS del ERP y ESCRIBE las aplicaciones de empleo a la
 // misma base (orgs/org1/job_applicants) y su CV al mismo Storage
@@ -16,6 +17,31 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// App Check (23-oct-2026): la web usa la MISMA app de Firebase y el MISMO
+// Storage que el ERP, y el ERP ya exige App Check (se está activando el
+// bloqueo en Storage). Sin esto, subir el CV desde advancegrouppr.com dejaría
+// de funcionar. reCAPTCHA Enterprise por puntaje: invisible para el aplicante.
+// La site key es pública por naturaleza (va al navegador) y está restringida
+// a los dominios de la web y del ERP. En emuladores se usa el debug token
+// oficial del SDK (reCAPTCHA no puede verificar localhost).
+const APPCHECK_SITE_KEY = import.meta.env.VITE_APPCHECK_SITE_KEY || '6LfkLfctAAAAAE8vyRWfkjAipc1YQTvykrHdhtT_';
+if (typeof window !== 'undefined') {
+  try {
+    const local = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
+      || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    if (local) self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (e) {
+    // Nunca tumbar la web por esto: sin token, Firestore (lectura del CMS)
+    // sigue en monitoreo; solo la subida del CV fallaría, y se vería en consola.
+    console.warn('[app-check] no se pudo inicializar:', e && e.message);
+  }
+}
+
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 
