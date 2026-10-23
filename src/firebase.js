@@ -10,7 +10,11 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-ch
 const firebaseConfig = {
   projectId: "studio-6178025131-e7aab",
   appId: "1:596149376258:web:ad238b93583e5db4e65e1b",
-  apiKey: "AIzaSyC1vft25sF8f2MLo9TvqBtggFaym-rcEbQ",
+  // OJO (23-oct-2026): esta clave estaba mal escrita por UN carácter ("Btgg"
+  // en vez de "Btqg"). Google respondía "API key not valid": Firestore toleraba
+  // las lecturas, pero App Check no podía canjear el token. Es la misma clave
+  // web pública del ERP (src/firebase/config.ts de AdvanceOS).
+  apiKey: "AIzaSyC1vft25sF8f2MLo9TvqBtqgFaym-rcEbQ",
   authDomain: "studio-6178025131-e7aab.firebaseapp.com",
   storageBucket: "studio-6178025131-e7aab.firebasestorage.app",
   messagingSenderId: "596149376258"
